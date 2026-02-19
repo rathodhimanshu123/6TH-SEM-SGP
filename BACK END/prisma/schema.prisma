@@ -1,0 +1,312 @@
+// Prisma Schema for DSA Learning Platform
+// Based on your existing PostgreSQL schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================================
+// USERS AND AUTHENTICATION
+// ============================================================================
+
+model User {
+  id                String    @id @default(uuid()) @map("user_id")
+  fullName          String    @map("full_name")
+  email             String    @unique
+  phoneNumber       String    @unique @map("phone_number")
+  passwordHash      String    @map("password_hash")
+  preferredLanguage String    @default("english") @map("preferred_language")
+  timezone          String    @default("Asia/Kolkata")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+  isActive          Boolean   @default(true) @map("is_active")
+  emailVerified     Boolean   @default(false) @map("email_verified")
+  phoneVerified     Boolean   @default(false) @map("phone_verified")
+  lastLogin         DateTime? @map("last_login")
+
+  // Relations
+  learningPreference LearningPreference?
+  consent            ConsentManagement?
+  progress           LearningProgress[]
+  callLogs           CallLog[]
+  doubts             Doubt[]
+  schedules          Schedule[]
+  quizAttempts       QuizAttempt[]
+  examAttempts       ExamAttempt[]
+
+  @@map("users")
+  @@index([email])
+  @@index([phoneNumber])
+  @@index([isActive])
+}
+
+// ============================================================================
+// LEARNING PREFERENCES
+// ============================================================================
+
+model LearningPreference {
+  id                   String   @id @default(uuid()) @map("preference_id")
+  userId               String   @unique @map("user_id")
+  preferredCallTime    String   @map("preferred_call_time")
+  callFrequency        String   @default("daily") @map("call_frequency")
+  callDurationMinutes  Int      @default(15) @map("call_duration_minutes")
+  difficultyLevel      String   @default("beginner") @map("difficulty_level")
+  topicsOfInterest     String[] @map("topics_of_interest")
+  learningPace         String   @default("normal") @map("learning_pace")
+  createdAt            DateTime @default(now()) @map("created_at")
+  updatedAt            DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("learning_preferences")
+}
+
+model ConsentManagement {
+  id                    String    @id @default(uuid()) @map("consent_id")
+  userId                String    @unique @map("user_id")
+  callsEnabled          Boolean   @default(true) @map("calls_enabled")
+  smsEnabled            Boolean   @default(true) @map("sms_enabled")
+  callRecordingConsent  Boolean   @default(false) @map("call_recording_consent")
+  dataAnalyticsConsent  Boolean   @default(true) @map("data_analytics_consent")
+  optedInAt             DateTime  @default(now()) @map("opted_in_at")
+  optedOutAt            DateTime? @map("opted_out_at")
+  lastModified          DateTime  @default(now()) @map("last_modified")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("consent_management")
+}
+
+// ============================================================================
+// DSA TOPICS AND CURRICULUM
+// ============================================================================
+
+model DsaTopic {
+  id                 String   @id @default(uuid()) @map("topic_id")
+  topicName          String   @map("topic_name")
+  category           String
+  difficultyLevel    String   @map("difficulty_level")
+  estimatedDuration  Int      @default(15) @map("estimated_duration")
+  prerequisites      String[]
+  description        String?  @db.Text
+  learningObjectives String[] @map("learning_objectives")
+  exampleProblems    String[] @map("example_problems")
+  codeExample        String?  @db.Text @map("code_example")
+  visualizationType  String?  @map("visualization_type")
+  createdAt          DateTime @default(now()) @map("created_at")
+
+  // Relations
+  progress       LearningProgress[]
+  quizzes        Quiz[]
+  visualizations Visualization[]
+
+  @@map("dsa_topics")
+  @@index([category])
+  @@index([difficultyLevel])
+}
+
+// ============================================================================
+// LEARNING PROGRESS
+// ============================================================================
+
+model LearningProgress {
+  id                   String    @id @default(uuid()) @map("progress_id")
+  userId               String    @map("user_id")
+  topicId              String    @map("topic_id")
+  status               String    @default("not_started")
+  completionPercentage Float     @default(0) @map("completion_percentage")
+  lastStudiedAt        DateTime? @map("last_studied_at")
+  masteryScore         Float     @default(0) @map("mastery_score")
+  totalTimeSpent       Int       @default(0) @map("total_time_spent")
+  attempts             Int       @default(0)
+  createdAt            DateTime  @default(now()) @map("created_at")
+  updatedAt            DateTime  @updatedAt @map("updated_at")
+
+  user  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  topic DsaTopic @relation(fields: [topicId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, topicId])
+  @@map("learning_progress")
+  @@index([userId])
+  @@index([topicId])
+  @@index([status])
+}
+
+// ============================================================================
+// CALL LOGS
+// ============================================================================
+
+model CallLog {
+  id                String    @id @default(uuid()) @map("call_id")
+  userId            String    @map("user_id")
+  callSid           String?   @unique @map("call_sid")
+  callType          String    @map("call_type")
+  callStatus        String    @map("call_status")
+  duration          Int?
+  recordingUrl      String?   @map("recording_url")
+  transcription     String?   @db.Text
+  callInitiatedAt   DateTime  @default(now()) @map("call_initiated_at")
+  callEndedAt       DateTime? @map("call_ended_at")
+  topicsDiscussed   String[]  @map("topics_discussed")
+  userSentiment     String?   @map("user_sentiment")
+  doubtsClarified   Int       @default(0) @map("doubts_clarified")
+  nextCallScheduled DateTime? @map("next_call_scheduled")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("call_logs")
+  @@index([userId])
+  @@index([callType])
+  @@index([callStatus])
+}
+
+// ============================================================================
+// DOUBTS AND QUESTIONS
+// ============================================================================
+
+model Doubt {
+  id          String    @id @default(uuid()) @map("doubt_id")
+  userId      String    @map("user_id")
+  topicId     String?   @map("topic_id")
+  doubtText   String    @db.Text @map("doubt_text")
+  aiResponse  String?   @db.Text @map("ai_response")
+  status      String    @default("pending")
+  priority    String    @default("normal")
+  askedAt     DateTime  @default(now()) @map("asked_at")
+  resolvedAt  DateTime? @map("resolved_at")
+  satisfaction Int?     @map("satisfaction_rating")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("doubts")
+  @@index([userId])
+  @@index([status])
+  @@index([priority])
+}
+
+// ============================================================================
+// SCHEDULES
+// ============================================================================
+
+model Schedule {
+  id                String    @id @default(uuid()) @map("schedule_id")
+  userId            String    @map("user_id")
+  scheduledDate     DateTime  @map("scheduled_date")
+  scheduledTime     String    @map("scheduled_time")
+  topicId           String?   @map("topic_id")
+  status            String    @default("pending")
+  notificationSent  Boolean   @default(false) @map("notification_sent")
+  completedAt       DateTime? @map("completed_at")
+  missedReason      String?   @map("missed_reason")
+  createdAt         DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("schedules")
+  @@index([userId])
+  @@index([scheduledDate])
+  @@index([status])
+}
+
+// ============================================================================
+// QUIZZES AND EXAMS
+// ============================================================================
+
+model Quiz {
+  id              String   @id @default(uuid()) @map("quiz_id")
+  topicId         String   @map("topic_id")
+  question        String   @db.Text
+  options         String[]
+  correctAnswer   String   @map("correct_answer")
+  explanation     String?  @db.Text
+  difficultyLevel String   @map("difficulty_level")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  topic    DsaTopic      @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  attempts QuizAttempt[]
+
+  @@map("quizzes")
+  @@index([topicId])
+  @@index([difficultyLevel])
+}
+
+model QuizAttempt {
+  id             String   @id @default(uuid()) @map("attempt_id")
+  userId         String   @map("user_id")
+  quizId         String   @map("quiz_id")
+  selectedAnswer String   @map("selected_answer")
+  isCorrect      Boolean  @map("is_correct")
+  score          Float
+  timeTaken      Int      @map("time_taken")
+  attemptedAt    DateTime @default(now()) @map("attempted_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  quiz Quiz @relation(fields: [quizId], references: [id], onDelete: Cascade)
+
+  @@map("quiz_attempts")
+  @@index([userId])
+  @@index([quizId])
+}
+
+model Exam {
+  id          String   @id @default(uuid()) @map("exam_id")
+  title       String
+  description String   @db.Text
+  difficulty  String
+  problem     String   @db.Text
+  starterCode String   @db.Text @map("starter_code")
+  testCases   String   @db.Text @map("test_cases")
+  solution    String   @db.Text
+  timeLimit   Int      @map("time_limit")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  attempts ExamAttempt[]
+
+  @@map("exams")
+  @@index([difficulty])
+}
+
+model ExamAttempt {
+  id            String   @id @default(uuid()) @map("attempt_id")
+  userId        String   @map("user_id")
+  examId        String   @map("exam_id")
+  code          String   @db.Text
+  language      String
+  result        String
+  score         Float
+  executionTime Float?   @map("execution_time")
+  testsPassed   Int      @map("tests_passed")
+  totalTests    Int      @map("total_tests")
+  submittedAt   DateTime @default(now()) @map("submitted_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  exam Exam @relation(fields: [examId], references: [id], onDelete: Cascade)
+
+  @@map("exam_attempts")
+  @@index([userId])
+  @@index([examId])
+}
+
+// ============================================================================
+// VISUALIZATIONS
+// ============================================================================
+
+model Visualization {
+  id        String   @id @default(uuid()) @map("visualization_id")
+  topicId   String   @map("topic_id")
+  type      String
+  inputData String   @db.Text @map("input_data")
+  steps     String   @db.Text
+  createdAt DateTime @default(now()) @map("created_at")
+
+  topic DsaTopic @relation(fields: [topicId], references: [id], onDelete: Cascade)
+
+  @@map("visualizations")
+  @@index([topicId])
+  @@index([type])
+}

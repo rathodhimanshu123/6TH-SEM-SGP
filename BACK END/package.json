@@ -1,0 +1,60 @@
+{
+    "name": "dsa-learning-backend",
+    "version": "1.0.0",
+    "description": "AI-powered DSA learning system backend with automatic phone calls",
+    "main": "dist/server.js",
+    "scripts": {
+        "dev": "nodemon src/server.ts",
+        "build": "tsc",
+        "start": "node dist/server.js",
+        "migrate": "node dist/database/migrate.js",
+        "prisma:generate": "prisma generate",
+        "prisma:migrate": "prisma migrate dev",
+        "prisma:studio": "prisma studio",
+        "postinstall": "prisma generate"
+    },
+    "keywords": [
+        "ai",
+        "dsa",
+        "learning",
+        "voice",
+        "twilio"
+    ],
+    "author": "DSA Learning Team",
+    "license": "MIT",
+    "dependencies": {
+        "@deepgram/sdk": "^3.2.0",
+        "@google-cloud/text-to-speech": "^5.0.1",
+        "@prisma/client": "^5.22.0",
+        "axios": "^1.6.5",
+        "bcrypt": "^5.1.1",
+        "bcryptjs": "^2.4.3",
+        "bull": "^4.12.0",
+        "cors": "^2.8.5",
+        "d3": "^7.9.0",
+        "dotenv": "^16.3.1",
+        "express": "^4.18.2",
+        "jsonwebtoken": "^9.0.2",
+        "node-cron": "^3.0.3",
+        "openai": "^4.24.1",
+        "pg": "^8.11.3",
+        "ts-node": "^10.9.2",
+        "twilio": "^4.20.0",
+        "typescript": "^5.3.3",
+        "winston": "^3.11.0",
+        "zod": "^3.22.4"
+    },
+    "devDependencies": {
+        "@types/bcrypt": "^5.0.2",
+        "@types/bcryptjs": "^2.4.6",
+        "@types/cors": "^2.8.19",
+        "@types/d3": "^7.4.3",
+        "@types/express": "^5.0.6",
+        "@types/jsonwebtoken": "^9.0.10",
+        "@types/node": "^25.2.3",
+        "@types/node-cron": "^3.0.11",
+        "@types/pg": "^8.16.0",
+        "nodemon": "^3.0.2",
+        "prisma": "^5.18.0"
+    }
+}

@@ -1,0 +1,16 @@
+# ignore node modules everywhere
+node_modules/
+**/node_modules/
+
+# ignore env files
+.env
+.env.*
+**/.env
+**/.env.*
+
+# build folders
+build/
+dist/
+
+# logs
+npm-debug.log*
